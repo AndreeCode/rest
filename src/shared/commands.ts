@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 const id = z.string().min(1).max(64)
 const name = z.string().trim().min(1, 'Escribe un nombre').max(60)
+const username = z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{3,30}$/, 'El usuario debe tener de 3 a 30 letras sin tildes, números, punto o guion')
+const password = z.string().min(8, 'La contraseña debe tener al menos 8 caracteres').max(100)
 const text = z.string().trim().max(200)
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Hora no válida')
 const method = z.enum(['efectivo', 'tarjeta', 'transferencia', 'billetera'])
@@ -30,7 +32,7 @@ export const commandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('payment.refund'), id: requestId, attentionId: id, amountCents: cents, method }),
   z.object({ type: z.literal('dish.soldOut'), dishId: id, soldOut: z.boolean() }),
   z.object({ type: z.literal('table.assign'), tableId: id, waiterId: id.nullable() }),
-  z.object({ type: z.literal('settings.save'), restaurantName: name, restrictTables: z.boolean() }),
+  z.object({ type: z.literal('settings.save'), restrictTables: z.boolean().optional(), qrOrders: z.boolean().optional() }),
   z.object({
     type: z.literal('category.save'),
     data: z.object({ id: id.optional(), name, sort: z.number().int().min(0).max(999), active: z.boolean() }),
@@ -59,8 +61,10 @@ export const commandSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('user.save'),
+    // Va fuera de `data` para que nunca llegue al estado compartido.
+    password: password.optional(),
     data: z.object({
-      id: id.optional(), name, role: z.enum(['admin', 'mozo', 'caja', 'cocina']), active: z.boolean(),
+      id: id.optional(), username, name, role: z.enum(['admin', 'mozo', 'caja', 'cocina']), active: z.boolean(),
       shiftType: z.enum(['completo', 'medio']).nullable(), shiftStart: time.nullable(), shiftEnd: time.nullable(),
       available: z.boolean(),
     }),

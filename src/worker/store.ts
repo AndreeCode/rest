@@ -3,8 +3,8 @@ import type { Entity, Patch, State } from '../shared/types'
 
 /** Columnas de cada entidad, en orden de claves foráneas. */
 const COLUMNS: { [K in Entity]: (keyof State[K][number] & string)[] } = {
-  settings: ['id', 'restaurantName', 'restrictTables', 'lastOrderNumber'],
-  users: ['id', 'name', 'role', 'active', 'shiftType', 'shiftStart', 'shiftEnd', 'available'],
+  settings: ['id', 'restaurantName', 'restrictTables', 'qrOrders', 'lastOrderNumber'],
+  users: ['id', 'username', 'name', 'role', 'active', 'shiftType', 'shiftStart', 'shiftEnd', 'available'],
   tables: ['id', 'name', 'zone', 'capacity', 'active', 'waiterId', 'qrToken'],
   categories: ['id', 'name', 'sort', 'active'],
   dishes: ['id', 'categoryId', 'name', 'description', 'priceCents', 'prepMinutes', 'image', 'active', 'soldOut'],
@@ -16,7 +16,7 @@ const COLUMNS: { [K in Entity]: (keyof State[K][number] & string)[] } = {
   history: ['id', 'orderId', 'itemId', 'fromStatus', 'toStatus', 'actor', 'reason', 'at'],
 }
 const ENTITIES = Object.keys(COLUMNS) as Entity[]
-const BOOLEANS = new Set(['active', 'available', 'restrictTables', 'soldOut'])
+const BOOLEANS = new Set(['active', 'available', 'restrictTables', 'qrOrders', 'soldOut'])
 const snake = (s: string) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)
 
 function fromRow(entity: Entity, row: Record<string, unknown>) {
@@ -50,7 +50,8 @@ function writes(db: D1Database, patch: Patch, existing: State | null) {
 }
 
 /** `batch` es una transacción: se guarda todo el parche o nada. */
-export const savePatch = (db: D1Database, patch: Patch, existing: State) => db.batch(writes(db, patch, existing))
+export const savePatch = (db: D1Database, patch: Patch, existing: State, extra: D1PreparedStatement[] = []) =>
+  db.batch([...writes(db, patch, existing), ...extra])
 
 /** Configuración completa, más las atenciones abiertas o cerradas en las últimas 24 horas. */
 export async function loadState(db: D1Database, now: number): Promise<State | null> {
@@ -77,6 +78,8 @@ export async function resetToDemo(db: D1Database, now: number): Promise<State> {
   await db.batch([
     ...['sessions', 'images', ...[...ENTITIES].reverse().map(snake)].map((table) => db.prepare(`DELETE FROM ${table}`)),
     ...writes(db, state, null),
+    // Las contraseñas cambiadas sobreviven al reinicio; las de usuarios borrados no.
+    db.prepare('DELETE FROM credentials WHERE user_id NOT IN (SELECT id FROM users)'),
   ])
   return state
 }

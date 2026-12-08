@@ -27,7 +27,7 @@ const findSession = (env: Env, token: string) =>
 const auth = createMiddleware<{ Bindings: Env; Variables: Vars }>(async (c, next) => {
   const token = c.req.header('Authorization')?.replace(/^Bearer /, '') ?? ''
   const user = token ? await findSession(c.env, token) : null
-  if (!user) throw new HTTPException(401, { message: 'Tu sesión terminó. Elige tu usuario otra vez' })
+  if (!user) throw new HTTPException(401, { message: 'Tu sesión terminó. Ingresa otra vez' })
   c.set('user', user)
   c.set('token', token)
   await next()
@@ -45,27 +45,19 @@ app.onError((error, c) => {
 
 app.get('/health', (c) => c.json({ ok: true }))
 
-// Acceso de demostración: se elige un usuario, sin contraseña (ver docs/sdd/spec.md).
-app.get('/demo/users', async (c) => {
-  const { state } = await room(c.env).snapshot()
-  return c.json({
-    restaurantName: state.settings[0].restaurantName,
-    users: state.users.filter((u) => u.active),
-    tables: state.tables.filter((t) => t.active).map(({ name, qrToken }) => ({ name, qrToken })),
-  })
-})
+app.get('/info', async (c) => c.json({ restaurantName: await room(c.env).restaurantName() }))
 
 app.post('/session', async (c) => {
-  const { userId } = await parse(z.object({ userId: z.string().max(64) }), c.req.raw)
-  const user = await c.env.DB.prepare('SELECT id, name, role FROM users WHERE id = ?1 AND active = 1').bind(userId).first()
-  if (!user) throw new HTTPException(404, { message: 'Ese usuario no está activo' })
+  const { username, password } = await parse(z.object({ username: z.string().trim().toLowerCase().min(1).max(30), password: z.string().min(1).max(100) }), c.req.raw)
+  const result = await room(c.env).login(username, password, c.req.header('CF-Connecting-IP') ?? 'local')
+  if (!result.ok) throw new HTTPException(result.status, { message: result.message })
   const token = crypto.randomUUID() + crypto.randomUUID()
   const now = Date.now()
   await c.env.DB.batch([
     c.env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?1').bind(now),
-    c.env.DB.prepare('INSERT INTO sessions (token, user_id, expires_at) VALUES (?1, ?2, ?3)').bind(token, userId, now + SESSION_MS),
+    c.env.DB.prepare('INSERT INTO sessions (token, user_id, expires_at) VALUES (?1, ?2, ?3)').bind(token, result.user.id, now + SESSION_MS),
   ])
-  return c.json({ token, user })
+  return c.json({ token, user: result.user })
 })
 
 app.delete('/session', auth, async (c) => {

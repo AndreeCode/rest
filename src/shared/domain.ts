@@ -76,13 +76,15 @@ export const canUseTable = (actor: Pick<Actor, 'id' | 'role'>, table: Table, res
   actor.role === 'admin' || (actor.role === 'mozo' && (!restrict || table.waiterId === actor.id))
 
 export function publicView(state: State, table: Table): PublicView {
-  const attention = state.attentions.find((a) => a.tableId === table.id && !a.closedAt)
+  const canOrder = state.settings[0].qrOrders
+  // Sin pedidos por QR, la carta no muestra nada del consumo de la mesa.
+  const attention = canOrder ? state.attentions.find((a) => a.tableId === table.id && !a.closedAt) : undefined
   const categories = state.categories.filter((c) => c.active).sort((a, b) => a.sort - b.sort)
   const visible = new Set(categories.map((c) => c.id))
   const dishes = state.dishes.filter((d) => d.active && visible.has(d.categoryId))
   const account = attention ? accountOf(state, attention.id) : null
   return {
-    restaurantName: state.settings[0].restaurantName,
+    restaurantName: state.settings[0].restaurantName, canOrder,
     table: { name: table.name, zone: table.zone },
     categories, dishes,
     promotions: state.promotions.filter((p) => p.active && p.dishIds.some((id) => dishes.some((d) => d.id === id))),
@@ -166,6 +168,7 @@ function run(tx: Tx, cmd: Command) {
     case 'order.create': {
       tx.allow('mozo', 'cliente')
       if (tx.state.orders.some((o) => o.id === cmd.id)) return // reenvío
+      if (actor.role === 'cliente' && !tx.state.settings[0].qrOrders) throw new DomainError('Pide a tu mozo: los pedidos por QR están desactivados', 403)
       const table = usableTable(tx, cmd.tableId)
       let attention = openAttention(tx, table.id) ?? startAttention(tx, table)
       if (actor.role === 'cliente') {
@@ -229,7 +232,7 @@ function run(tx: Tx, cmd: Command) {
     }
     case 'settings.save':
       tx.allow()
-      tx.put('settings', { ...tx.state.settings[0], restaurantName: cmd.restaurantName, restrictTables: cmd.restrictTables })
+      tx.put('settings', { ...tx.state.settings[0], ...(cmd.restrictTables !== undefined && { restrictTables: cmd.restrictTables }), ...(cmd.qrOrders !== undefined && { qrOrders: cmd.qrOrders }) })
       return
     case 'category.save':
       tx.allow()
@@ -264,6 +267,8 @@ function run(tx: Tx, cmd: Command) {
       tx.allow()
       const { data } = cmd
       const previous = data.id ? tx.find('users', data.id, 'Usuario') : null
+      if (!previous && !cmd.password) throw new DomainError('Escribe una contraseña para el usuario nuevo')
+      if (tx.state.users.some((u) => u.id !== data.id && u.username === data.username)) throw new DomainError(`El usuario "${data.username}" ya existe`)
       if (previous?.id === actor.id && (!data.active || data.role !== 'admin'))
         throw new DomainError('No puedes quitarte tu propio acceso de administrador')
       const isWaiter = data.role === 'mozo'

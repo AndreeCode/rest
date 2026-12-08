@@ -1,5 +1,5 @@
 import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { bestPromo, priceOf } from '../shared/domain'
 import type { Category, Dish, Promotion } from '../shared/types'
 import { money } from './store'
@@ -24,7 +24,7 @@ export function useCart() {
 export type Cart = ReturnType<typeof useCart>
 interface MenuData { categories: Category[]; dishes: Dish[]; promotions: Promotion[] }
 
-export function MenuGrid({ categories, dishes, promotions, cart }: MenuData & { cart: Cart }) {
+export function MenuGrid({ categories, dishes, promotions, cart }: MenuData & { /** Sin carrito, la carta es solo de consulta. */ cart?: Cart }) {
   const [category, setCategory] = useState('todo')
   const [query, setQuery] = useState('')
   const active = categories.filter((c) => c.active).sort((a, b) => a.sort - b.sort)
@@ -43,10 +43,10 @@ export function MenuGrid({ categories, dishes, promotions, cart }: MenuData & { 
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {shown.map((dish) => {
           const price = priceOf(dish, promotions)
-          const qty = cart.lines.filter((l) => l.dishId === dish.id).reduce((n, l) => n + l.qty, 0)
+          const qty = (cart?.lines ?? []).filter((l) => l.dishId === dish.id).reduce((n, l) => n + l.qty, 0)
           return (
             <li key={dish.id}>
-              <button type="button" disabled={dish.soldOut} onClick={() => cart.add(dish.id)} className={`card relative flex h-full w-full flex-col overflow-hidden text-left transition-colors hover:border-leaf disabled:hover:border-line ${qty ? 'border-leaf ring-1 ring-leaf' : ''}`}>
+              <DishCard onAdd={cart && (() => cart.add(dish.id))} disabled={dish.soldOut} selected={qty > 0}>
                 <div className="relative aspect-[3/2] w-full bg-leaf-soft">
                   {dish.image && <img src={dish.image} alt="" loading="lazy" className={`size-full object-cover ${dish.soldOut ? 'opacity-50 grayscale' : ''}`} />}
                   {dish.soldOut && <Badge className="absolute top-2 left-2 bg-ink text-white">Agotado</Badge>}
@@ -58,13 +58,19 @@ export function MenuGrid({ categories, dishes, promotions, cart }: MenuData & { 
                   <span className="mt-1 line-clamp-2 text-sm text-muted">{dish.description}</span>
                   <span className="mt-auto flex flex-wrap items-baseline gap-x-2 pt-2"><strong className="tabular-nums">{money(price)}</strong>{price < dish.priceCents && <s className="text-sm text-muted tabular-nums">{money(dish.priceCents)}</s>}</span>
                 </div>
-              </button>
+              </DishCard>
             </li>
           )
         })}
       </ul>
     </div>
   )
+}
+
+function DishCard({ onAdd, disabled, selected, children }: { onAdd?: () => void; disabled: boolean; selected: boolean; children: ReactNode }) {
+  const style = 'card relative flex h-full w-full flex-col overflow-hidden text-left'
+  if (!onAdd) return <article className={style}>{children}</article>
+  return <button type="button" disabled={disabled} onClick={onAdd} className={`${style} transition-colors hover:border-leaf disabled:hover:border-line ${selected ? 'border-leaf ring-1 ring-leaf' : ''}`}>{children}</button>
 }
 
 function CartLines({ cart, dishes, promotions }: { cart: Cart } & Pick<MenuData, 'dishes' | 'promotions'>) {

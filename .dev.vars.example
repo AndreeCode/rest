@@ -1,0 +1,3 @@
+# Copia este archivo como .dev.vars. Solo se usa en tu computadora.
+ADMIN_PASSWORD=admin-local
+STAFF_PASSWORD=personal-local

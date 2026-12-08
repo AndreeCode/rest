@@ -150,6 +150,8 @@ export function AdminTables() {
   const [qr, setQr] = useState<Table | null>(null)
   return (
     <Page title="Mesas" actions={<Button onClick={() => setEdit({ name: `Mesa ${state.tables.length + 1}`, zone: 'Salón', capacity: 4, active: true })}><Plus size={18} />Crear mesa</Button>}>
+      <section className="card mb-5 p-5"><Switch label="Permitir que el cliente pida desde el QR" checked={state.settings[0].qrOrders} onChange={(qrOrders) => dispatch({ type: 'settings.save', qrOrders }, qrOrders ? 'Pedidos por QR activados' : 'El QR muestra solo la carta')} />
+        <p className="mt-1 text-muted">{state.settings[0].qrOrders ? 'El cliente puede pedir y seguir su pedido desde el celular.' : 'El cliente solo ve la carta. El mozo registra los pedidos.'}</p></section>
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {state.tables.map((t) => { const a = state.attentions.find((x) => x.tableId === t.id && !x.closedAt); return (
           <li key={t.id} className={`card flex flex-col p-5 ${t.active ? '' : 'bg-canvas'}`}>
@@ -172,11 +174,12 @@ export function AdminTables() {
 
 function QrModal({ table, onClose }: { table: Table; onClose: () => void }) {
   const url = `${location.origin}/qr/${table.qrToken}`
+  const canOrder = useData().settings[0].qrOrders
   const [src, setSrc] = useState('')
   useEffect(() => { QRCode.toDataURL(url, { width: 520, margin: 1, color: { dark: '#16251e' } }).then(setSrc) }, [url])
   return (
     <Modal title={`QR de ${table.name}`} onClose={onClose}>
-      <div className="text-center">{src && <img src={src} alt={`Código QR de ${table.name}`} className="mx-auto size-64" />}<p className="mt-2 text-lg font-bold">Escanea y pide desde tu mesa</p><p className="text-sm break-all text-muted">{url}</p></div>
+      <div className="text-center">{src && <img src={src} alt={`Código QR de ${table.name}`} className="mx-auto size-64" />}<p className="mt-2 text-lg font-bold">{canOrder ? 'Escanea y pide desde tu mesa' : 'Escanea y mira la carta'}</p><p className="text-sm break-all text-muted">{url}</p></div>
       <div className="no-print mt-5 flex gap-2"><a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-leaf px-4 font-semibold text-white"><ExternalLink size={18} />Abrir carta</a><Button variant="outline" onClick={() => print()}><Printer size={18} />Imprimir</Button></div>
     </Modal>
   )
@@ -192,7 +195,7 @@ export function Assignment() {
   const rest = waiters.filter((u) => !inShift.includes(u))
   return (
     <Page title="Asignación de mesas">
-      <section className="card mb-6 p-5"><Switch label="Restringir a cada mozo a sus mesas asignadas" checked={settings.restrictTables} onChange={(restrictTables) => dispatch({ type: 'settings.save', restaurantName: settings.restaurantName, restrictTables }, restrictTables ? 'Restricción habilitada' : 'Restricción deshabilitada')} />
+      <section className="card mb-6 p-5"><Switch label="Restringir a cada mozo a sus mesas asignadas" checked={settings.restrictTables} onChange={(restrictTables) => dispatch({ type: 'settings.save', restrictTables }, restrictTables ? 'Restricción habilitada' : 'Restricción deshabilitada')} />
         <p className="mt-1 text-muted">{settings.restrictTables ? 'Cada mozo solo puede atender las mesas que le asignes aquí.' : 'Todos los mozos pueden atender todas las mesas. Las asignaciones se guardan, pero no limitan.'}</p></section>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <ul className="card divide-y divide-line">{state.tables.filter((t) => t.active).map((t) => { const a = state.attentions.find((x) => x.tableId === t.id && !x.closedAt); return (
@@ -213,17 +216,20 @@ export function AdminUsers() {
   const [query, setQuery] = useState('')
   const [role, setRole] = useState<'' | Role>('')
   const [edit, setEdit] = useState<Omit<User, 'id'> & { id?: string } | null>(null)
-  const shown = state.users.filter((u) => (!role || u.role === role) && matches(query, u.name))
-  const create = () => setEdit({ name: '', role: 'mozo', active: true, shiftType: 'completo', shiftStart: '08:00', shiftEnd: '17:00', available: true })
-  const open = (u: User) => setEdit({ ...u, shiftType: u.shiftType ?? 'completo', shiftStart: u.shiftStart ?? '08:00', shiftEnd: u.shiftEnd ?? '17:00' })
+  const [password, setPassword] = useState('')
+  const shown = state.users.filter((u) => (!role || u.role === role) && matches(query, u.name, u.username))
+  const create = () => { setPassword(''); setEdit({ username: '', name: '', role: 'mozo', active: true, shiftType: 'completo', shiftStart: '08:00', shiftEnd: '17:00', available: true }) }
+  const open = (u: User) => { setPassword(''); setEdit({ ...u, shiftType: u.shiftType ?? 'completo', shiftStart: u.shiftStart ?? '08:00', shiftEnd: u.shiftEnd ?? '17:00' }) }
   return (
     <Page title="Usuarios" actions={<Button onClick={create}><Plus size={18} />Crear usuario</Button>}>
       <div className="mb-4 flex flex-wrap gap-3"><SearchBox value={query} onChange={setQuery} label="Buscar por nombre" /><select aria-label="Rol" className="input w-auto" value={role} onChange={(e) => setRole(e.target.value as Role | '')}><option value="">Todos los roles</option>{Object.entries(ROLE_NAMES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-      {!shown.length ? <Empty title="No hay usuarios con ese filtro" /> : <TableWrap><table className="w-full min-w-[46rem]"><thead className="border-b border-line"><tr>{['Nombre', 'Rol', 'Jornada', 'Horario', 'Estado', ''].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead><tbody className="divide-y divide-line">
-        {shown.map((u) => <tr key={u.id} className={u.active ? '' : 'bg-canvas'}><td className="td font-semibold">{u.name}{u.id === me.id && <span className="font-normal text-muted"> (tú)</span>}</td><td className="td">{ROLE_NAMES[u.role]}</td><td className="td">{u.shiftType ? (u.shiftType === 'completo' ? 'Tiempo completo' : 'Medio tiempo') : '—'}</td><td className="td tabular-nums">{u.shiftStart ? `${u.shiftStart}–${u.shiftEnd}` : '—'}</td><td className="td">{!u.active ? <Off /> : u.role === 'mozo' ? <ShiftBadge user={u} /> : <Badge className="bg-leaf-soft text-[#124a31]">Activo</Badge>}</td><td className="td text-right"><Button variant="outline" aria-label={`Editar ${u.name}`} onClick={() => open(u)}><Pencil size={16} />Editar</Button></td></tr>)}
+      {!shown.length ? <Empty title="No hay usuarios con ese filtro" /> : <TableWrap><table className="w-full min-w-[46rem]"><thead className="border-b border-line"><tr>{['Nombre', 'Usuario', 'Rol', 'Jornada', 'Horario', 'Estado', ''].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead><tbody className="divide-y divide-line">
+        {shown.map((u) => <tr key={u.id} className={u.active ? '' : 'bg-canvas'}><td className="td font-semibold">{u.name}{u.id === me.id && <span className="font-normal text-muted"> (tú)</span>}</td><td className="td">{u.username}</td><td className="td">{ROLE_NAMES[u.role]}</td><td className="td">{u.shiftType ? (u.shiftType === 'completo' ? 'Tiempo completo' : 'Medio tiempo') : '—'}</td><td className="td tabular-nums">{u.shiftStart ? `${u.shiftStart}–${u.shiftEnd}` : '—'}</td><td className="td">{!u.active ? <Off /> : u.role === 'mozo' ? <ShiftBadge user={u} /> : <Badge className="bg-leaf-soft text-[#124a31]">Activo</Badge>}</td><td className="td text-right"><Button variant="outline" aria-label={`Editar ${u.name}`} onClick={() => open(u)}><Pencil size={16} />Editar</Button></td></tr>)}
       </tbody></table></TableWrap>}
-      {edit && <FormModal title={edit.id ? 'Editar usuario' : 'Crear usuario'} onClose={() => setEdit(null)} onSave={() => dispatch({ type: 'user.save', data: edit }, 'Usuario guardado')}>
+      {edit && <FormModal title={edit.id ? 'Editar usuario' : 'Crear usuario'} onClose={() => setEdit(null)} onSave={() => dispatch({ type: 'user.save', data: edit, password: password || undefined }, 'Usuario guardado')}>
         <Field label="Nombre"><input className="input" required maxLength={60} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
+        <Field label="Usuario para ingresar"><input className="input" required minLength={3} maxLength={30} autoCapitalize="none" autoComplete="off" spellCheck={false} value={edit.username} onChange={(e) => setEdit({ ...edit, username: e.target.value })} /></Field>
+        <Field label={edit.id ? 'Contraseña nueva' : 'Contraseña'} hint={edit.id ? 'Déjala vacía para no cambiarla. Si la cambias, se cerrará su sesión.' : 'Mínimo 8 caracteres'}><input className="input" type="password" required={!edit.id} minLength={8} maxLength={100} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
         <Field label="Rol"><select className="input" value={edit.role} onChange={(e) => setEdit({ ...edit, role: e.target.value as Role })}>{Object.entries(ROLE_NAMES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
         {edit.role === 'mozo' && <><Field label="Jornada"><select className="input" value={edit.shiftType!} onChange={(e) => setEdit({ ...edit, shiftType: e.target.value as 'completo' | 'medio' })}><option value="completo">Tiempo completo</option><option value="medio">Medio tiempo</option></select></Field>
           <div className="grid grid-cols-2 gap-4"><Field label="Entrada"><input type="time" required className="input" value={edit.shiftStart!} onChange={(e) => setEdit({ ...edit, shiftStart: e.target.value })} /></Field><Field label="Salida"><input type="time" required className="input" value={edit.shiftEnd!} onChange={(e) => setEdit({ ...edit, shiftEnd: e.target.value })} /></Field></div>

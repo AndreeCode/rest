@@ -30,6 +30,8 @@
 | Cuenta calculada (vista `accounts`) | No puede quedar desactualizada | Se suma en cada consulta |
 | Dinero en céntimos enteros | Evita errores de redondeo | Convertir al mostrar |
 | Fotos en D1, reducidas en el navegador | No requiere activar R2 | No conviene para miles de fotos |
+| Contraseñas con PBKDF2 (100 000 iteraciones) en una tabla aparte | El hash nunca viaja a las pantallas | El ingreso tarda un poco más |
+| Claves iniciales como secretos de Cloudflare | No quedan en el código público | Hay que definirlas antes de publicar |
 | Sesión en `sessionStorage` | Permite un rol por pestaña en la demostración | Se cierra con la pestaña |
 
 ## Estados
@@ -46,11 +48,11 @@ Desde un estado abierto se puede pasar a `cancelado`. Desde `en preparación` o 
 
 | Método y ruta | Uso |
 |---|---|
-| `GET /api/demo/users` | Usuarios y mesas para la pantalla de acceso |
+| `GET /api/info` | Nombre del restaurante para la pantalla de ingreso |
 | `POST` y `DELETE /api/session` | Entrar y salir |
 | `GET /api/state` | Estado completo para el personal |
 | `POST /api/commands` | Todas las operaciones del personal |
 | `POST /api/images`, `GET /api/images/:id` | Fotos de platos |
-| `GET /api/qr/:token`, `POST /api/qr/:token/orders` | Carta y pedidos del cliente |
+| `GET /api/qr/:token`, `POST /api/qr/:token/orders` | Carta del cliente y pedidos, si están activados |
 | `GET /api/ws` | Tiempo real |
 | `POST /api/demo/reset` | Restaurar los datos de demostración |

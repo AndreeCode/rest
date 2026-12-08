@@ -6,3 +6,4 @@ dist
 *.log
 *.docx
 *.pptx
+!.dev.vars.example

@@ -30,8 +30,8 @@ export function toast(text: string, tone: Toast['tone'] = 'ok') {
 }
 export const dismissToast = (id: number) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }))
 
-export async function login(userId: string) {
-  const session = await api<Session>('/session', { body: { userId } })
+export async function login(username: string, password: string) {
+  const session = await api<Session>('/session', { body: { username, password } })
   sessionStorage.setItem(KEY, JSON.stringify(session))
   set({ session, state: null, version: 0 })
 }
@@ -153,7 +153,7 @@ export function useLiveState() {
         refresh().catch((e) => { if (e instanceof ApiError && e.status === 401) fail(e) })
       },
       message: (data) => { const { version, patch } = data as { version: number; patch: Patch }; receive(version, patch) },
-      logout: () => { logout(false); toast('Tu sesión se cerró. Elige tu usuario otra vez', 'info') },
+      logout: () => { logout(false); toast('Tu sesión se cerró. Ingresa otra vez', 'info') },
     })
   }, [token])
 }

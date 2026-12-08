@@ -4,15 +4,17 @@ Sistema de gestión para un restaurante. Este documento dice **qué** debe hacer
 
 ## Cambio de alcance
 
-El pedido inicial era un prototipo solo de frontend. Después se pidió completo, con backend y SQLite en el plan gratuito de Cloudflare. Se conservan `data.ts` como fuente única de datos de demostración, los pagos simulados y el acceso sin contraseña.
+El pedido inicial era un prototipo solo de frontend. Después se pidió completo, con backend y SQLite en el plan gratuito de Cloudflare. Se conservan `data.ts` como fuente única de datos de demostración y los pagos simulados.
+
+Más adelante se agregó el ingreso con contraseña y se decidió que el cliente solo consulte la carta. Los pedidos por QR quedaron como opción, desactivada por defecto.
 
 ## Requisitos funcionales
 
 | ID | Requisito | Verificación |
 |---|---|---|
-| RF-01 | Elegir un usuario de demostración y ver solo las funciones de su rol | e2e, api |
+| RF-01 | Ingresar con usuario y contraseña, y ver solo las funciones de su rol | e2e, api |
 | RF-02 | El mozo ve sus mesas, inicia atenciones y registra pedidos con cantidades y observaciones | e2e |
-| RF-03 | El cliente abre la carta con el QR de su mesa, pide y sigue el estado | e2e |
+| RF-03 | El cliente ve la carta con el QR de su mesa, sin ingresar ni pedir. El administrador puede activar los pedidos por QR | e2e |
 | RF-04 | Registrar pedidos para llevar con nombre y teléfono opcional | dominio, e2e |
 | RF-05 | Cancelar pedidos o productos, o marcarlos no entregados, siempre con motivo y sin borrarlos | dominio, e2e |
 | RF-06 | Cocina ve los pedidos por estado y marca productos listos uno por uno | e2e |
@@ -37,7 +39,9 @@ El pedido inicial era un prototipo solo de frontend. Después se pidió completo
 7. Reasignar una mesa traslada los pedidos en curso, no los terminados.
 8. El estimado de un pedido es el del producto más lento. Avisa al 75 % y marca demora al 100 %.
 9. Estar fuera de turno se muestra, pero no impide asignar mesas.
-10. Un pedido por QR en una mesa libre abre la atención.
+10. Si los pedidos por QR están activados, uno hecho en una mesa libre abre la atención.
+11. Cinco contraseñas incorrectas seguidas bloquean el ingreso de ese usuario desde esa conexión por un minuto.
+12. Cambiar la contraseña o el rol de alguien, o desactivarlo, cierra su sesión.
 
 ## Requisitos no funcionales
 
@@ -48,6 +52,6 @@ El pedido inicial era un prototipo solo de frontend. Después se pidió completo
 
 ## Fuera de alcance
 
-- **Contraseñas.** Cualquiera con el enlace puede entrar como cualquier rol, incluido administrador. Sirve para la demostración; antes de un uso real hay que agregar autenticación.
+- Recuperar la contraseña por correo. La cambia el administrador.
 - Pagos reales, comprobantes electrónicos, planillas y control de asistencia.
 - Reportes de más de 24 horas. Los datos se conservan en D1, pero las pantallas muestran lo abierto y lo cerrado el último día.

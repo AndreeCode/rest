@@ -36,7 +36,8 @@ describe('datos iniciales', () => {
 })
 
 describe('flujo completo', () => {
-  it('va de mesa libre a mesa libre', () => {
+  it('va de mesa libre a mesa libre, con pedidos por QR activados', () => {
+    run(admin, { type: 'settings.save', qrOrders: true })
     run(luis, { type: 'attention.open', tableId: 't-3' })
     const attention = attentionAt('t-3')!
     const id = order(cliente('t-3'), 't-3', 'd-lomo-saltado', 'd-chicha')
@@ -132,9 +133,22 @@ describe('caja', () => {
 })
 
 describe('permisos y asignación', () => {
+  it('por defecto el QR solo muestra la carta', () => {
+    const view = publicView(state, state.tables[0])
+    expect(view).toMatchObject({ canOrder: false, orders: [], totalCents: 0 })
+    expect(view.dishes.length).toBeGreaterThan(0)
+    expect(() => order(cliente('t-1'), 't-1', 'd-causa')).toThrow('desactivados')
+  })
+  it('exige usuario único y contraseña al crear, y no la guarda en el estado', () => {
+    const data = { username: 'sofia', name: 'Sofía', role: 'caja' as const, active: true, shiftType: null, shiftStart: null, shiftEnd: null, available: true }
+    expect(() => run(admin, { type: 'user.save', data })).toThrow('contraseña')
+    expect(() => run(admin, { type: 'user.save', data: { ...data, username: 'LUIS' }, password: 'secreta-123' })).toThrow('ya existe')
+    run(admin, { type: 'user.save', data, password: 'secreta-123' })
+    expect(JSON.stringify(state)).not.toContain('secreta-123')
+  })
   it('limita al mozo a sus mesas solo si la restricción está activa', () => {
     expect(() => order(carla, 't-3', 'd-causa')).toThrow('no está asignada')
-    run(admin, { type: 'settings.save', restaurantName: 'X', restrictTables: false })
+    run(admin, { type: 'settings.save', restrictTables: false })
     expect(find(order(carla, 't-3', 'd-causa')).waiterId).toBe('u-mozo2')
   })
   it('reasignar traslada solo los pedidos en curso', () => {
@@ -144,10 +158,11 @@ describe('permisos y asignación', () => {
     expect(attentionAt('t-1')!.waiterId).toBe('u-mozo2')
   })
   it('separa las funciones por rol', () => {
+    run(admin, { type: 'settings.save', qrOrders: true })
     const id = order(luis, 't-3', 'd-causa')
     expect(() => move(luis, id, 'listo')).toThrow('rol')
     expect(() => run(luis, { type: 'payment.add', id: uuid(), attentionId: 'a-1', amountCents: 100, method: 'efectivo' })).toThrow('rol')
-    expect(() => run(cocina, { type: 'settings.save', restaurantName: 'X', restrictTables: false })).toThrow('rol')
+    expect(() => run(cocina, { type: 'settings.save', restrictTables: false })).toThrow('rol')
     expect(() => order(cliente('t-1'), 't-2', 'd-causa')).toThrow('no está asignada')
   })
   it('no desactiva mozos ni mesas en atención', () => {

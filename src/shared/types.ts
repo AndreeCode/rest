@@ -2,9 +2,9 @@ export type Role = 'admin' | 'mozo' | 'caja' | 'cocina'
 export type ItemStatus = 'pendiente' | 'en_preparacion' | 'listo' | 'entregado' | 'cancelado' | 'no_entregado'
 export type PaymentMethod = 'efectivo' | 'tarjeta' | 'transferencia' | 'billetera'
 
-export interface Settings { id: string; restaurantName: string; restrictTables: boolean; lastOrderNumber: number }
+export interface Settings { id: string; restaurantName: string; restrictTables: boolean; qrOrders: boolean; lastOrderNumber: number }
 export interface User {
-  id: string; name: string; role: Role; active: boolean
+  id: string; username: string; name: string; role: Role; active: boolean
   shiftType: 'completo' | 'medio' | null; shiftStart: string | null; shiftEnd: string | null; available: boolean
 }
 export interface Table {
@@ -68,6 +68,8 @@ export interface Actor { id: string; role: Role | 'cliente'; tableId?: string }
 
 export interface PublicView {
   restaurantName: string
+  /** Si es falso, el cliente solo consulta la carta. */
+  canOrder: boolean
   table: { name: string; zone: string }
   categories: Category[]
   dishes: Dish[]

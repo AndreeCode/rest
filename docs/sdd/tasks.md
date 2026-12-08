@@ -11,5 +11,7 @@
 - [x] T9. Caja (RF-08, RF-09)
 - [x] T10. Administración (RF-10 a RF-13)
 - [x] T11. Recorrido completo en navegador y prueba de concurrencia
-- [x] T12. Publicar en Cloudflare
-- [ ] T13. Autenticación real, antes de usarlo en un restaurante
+- [x] T12. Publicar la primera versión en Cloudflare
+- [x] T13. Ingreso con usuario y contraseña (RF-01)
+- [x] T14. Carta de solo consulta para el cliente (RF-03)
+- [ ] T15. Publicar T13 y T14

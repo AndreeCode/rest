@@ -1,4 +1,4 @@
-// Recorrido completo en navegador. Uso: node tests/e2e.mjs [url] [carpeta de capturas]
+// Recorrido completo en navegador. Uso: node --env-file=.dev.vars tests/e2e.mjs [url] [carpeta de capturas]
 // Reinicia los datos de demostración. No lo ejecutes contra datos que quieras conservar.
 // Necesita Playwright: npm i --no-save playwright && npx playwright install chromium
 import assert from 'node:assert/strict'
@@ -15,7 +15,11 @@ const open = async (options = {}) => {
   page.setDefaultTimeout(8000)
   return page
 }
-const enter = async (page, name) => { await page.goto(base); await page.getByRole('button', { name }).click(); await page.getByRole('heading', { level: 1 }).waitFor() }
+const enter = async (page, user, password = user === 'rosa' ? process.env.ADMIN_PASSWORD : process.env.STAFF_PASSWORD) => {
+  await page.goto(base); await page.getByLabel('Usuario').fill(user); await page.getByLabel('Contraseña').fill(password)
+  await page.getByRole('button', { name: 'Ingresar' }).click(); await page.getByRole('button', { name: 'Ingresar' }).waitFor({ state: 'detached' })
+  await page.getByRole('heading', { level: 1 }).waitFor()
+}
 const shot = async (page, name) => {
   if (!out) return
   while (await page.getByRole('button', { name: 'Cerrar aviso' }).count()) await page.getByRole('button', { name: 'Cerrar aviso' }).first().click().catch(() => {})
@@ -26,12 +30,13 @@ const step = (text) => console.log('✓', text)
 const phone = { ...devices['Pixel 7'], locale: 'es-PE' }
 
 const admin = await open(), mozo = await open(phone), cocina = await open(), caja = await open(), cliente = await open(phone)
-await enter(admin, 'Rosa Medina')
+await enter(admin, 'rosa')
 await admin.getByRole('button', { name: 'Reiniciar demo' }).click()
 await admin.getByRole('button', { name: 'Borrar y reiniciar' }).click()
-await admin.getByRole('button', { name: 'Rosa Medina' }).waitFor()
+await admin.getByRole('button', { name: 'Ingresar' }).waitFor()
+await admin.getByRole('heading', { name: 'Sazón de Barrio' }).waitFor()
 await shot(admin, '01-acceso')
-await enter(admin, 'Rosa Medina'); await enter(mozo, 'Luis Quispe'); await enter(cocina, 'Marco Huamán'); await enter(caja, 'Elena Torres')
+await enter(admin, 'rosa'); await enter(mozo, 'luis'); await enter(cocina, 'marco'); await enter(caja, 'elena')
 await shot(admin, '02-panel'); await shot(mozo, '03-mozo-mesas'); await shot(cocina, '04-cocina')
 
 // 1-4. Configuración
@@ -43,7 +48,7 @@ await shot(admin, '05-admin-mesas')
 await admin.getByRole('button', { name: 'Ver QR' }).first().click(); await admin.getByAltText('Código QR de Mesa 1').waitFor(); await shot(admin, '06-qr')
 await admin.goto(`${base}/admin/usuarios`)
 await admin.getByRole('button', { name: 'Crear usuario' }).click()
-await admin.getByLabel('Nombre', { exact: true }).fill('Sofía Vega'); await admin.getByLabel('Salida').fill('18:00')
+await admin.getByLabel('Nombre', { exact: true }).fill('Sofía Vega'); await admin.getByLabel('Usuario para ingresar').fill('sofia'); await admin.getByLabel('Contraseña').fill('clave-de-sofia'); await admin.getByLabel('Salida').fill('18:00')
 await admin.getByRole('button', { name: 'Guardar' }).click()
 await admin.getByRole('cell', { name: 'Sofía Vega', exact: true }).waitFor(); await shot(admin, '07-usuarios')
 await admin.goto(`${base}/admin/asignacion`)
@@ -61,32 +66,34 @@ await admin.getByRole('cell', { name: /^Arroz con leche/ }).waitFor()
 assert.ok(await admin.locator('td img[src^="/api/images/"]').evaluate((i) => i.decode().then(() => i.naturalWidth > 0)))
 await shot(admin, '09-carta'); step('plato creado con fotografía guardada en D1')
 
-// 5-7. Atención y pedido por QR
-await mozo.getByRole('link', { name: /Mesa 10/ }).click()
-await mozo.getByRole('button', { name: 'Iniciar atención' }).click()
-await mozo.getByRole('button', { name: 'Carta' }).waitFor()
+// 5-7. El cliente mira la carta y el mozo registra el pedido
 await admin.goto(`${base}/admin/mesas`); await admin.getByRole('button', { name: 'Ver QR' }).nth(9).click()
 const qrUrl = await admin.getByRole('link', { name: 'Abrir carta' }).getAttribute('href')
-await cliente.goto(qrUrl)
-await cliente.getByRole('button', { name: /Lomo saltado/ }).click(); await cliente.getByRole('button', { name: /Chicha morada/ }).click()
-assert.ok(await cliente.getByRole('button', { name: /Picarones/ }).isDisabled())
+await admin.getByRole('button', { name: 'Cerrar', exact: true }).click()
+await cliente.goto(qrUrl); await cliente.getByText('haz tu pedido al mozo').waitFor()
+assert.equal(await cliente.getByRole('button', { name: /Lomo saltado/ }).count(), 0)
 await shot(cliente, '10-cliente-carta')
-await cliente.getByRole('button', { name: /Ver pedido/ }).click()
-await cliente.getByRole('textbox', { name: 'Observaciones de Lomo saltado' }).fill('Término medio'); await shot(cliente, '11-cliente-pedido')
-await cliente.getByRole('button', { name: 'Confirmar pedido' }).click()
-await cliente.getByText('Total de la mesa').waitFor()
+await cliente.getByRole('button', { name: 'Promociones' }).click(); await cliente.getByText('Almuerzo criollo').waitFor(); await shot(cliente, '11-cliente-promociones')
+step('el cliente ve la carta con el QR, sin poder pedir')
+await mozo.getByRole('link', { name: /Mesa 10/ }).click()
+await mozo.getByRole('button', { name: 'Iniciar atención' }).click()
+await mozo.getByRole('button', { name: /Lomo saltado/ }).click(); await mozo.getByRole('button', { name: /Chicha morada/ }).click()
+assert.ok(await mozo.getByRole('button', { name: /Picarones/ }).isDisabled())
+await mozo.getByRole('button', { name: /Ver pedido/ }).click()
+await mozo.getByRole('textbox', { name: 'Observaciones de Lomo saltado' }).fill('Término medio'); await shot(mozo, '19-mozo-pedido')
+await mozo.getByRole('button', { name: 'Enviar a cocina' }).last().click()
 const ticket = cocina.getByRole('article').filter({ hasText: 'Mesa 10' })
-await ticket.getByText('Término medio').waitFor(); step('el pedido QR aparece en cocina al instante')
+await ticket.getByText('Término medio').waitFor(); step('el pedido del mozo aparece en cocina al instante')
 
 // 8-12. Cocina y entrega
 await ticket.getByRole('button', { name: 'Empezar' }).click()
 await ticket.getByRole('button', { name: 'Marcar Chicha morada como listo' }).click()
-await cliente.getByText('En preparación').first().waitFor()
+await mozo.getByText("En preparación").first().waitFor()
 await ticket.getByRole('button', { name: 'Marcar Lomo saltado como listo' }).click()
 await mozo.getByText(/listo · Mesa 10/).waitFor(); step('el último producto deja el pedido en listo y avisa al mozo')
 await mozo.goto(`${base}/mozo/pedidos`); await shot(mozo, '12-mozo-entregas')
 await mozo.getByRole('article').filter({ hasText: 'Mesa 10' }).getByRole('button', { name: 'Entregar todo' }).click()
-await cliente.getByText('Entregado').waitFor(); step('entrega registrada y visible para el cliente')
+await cocina.getByRole('button', { name: /Entregados\s*3/ }).waitFor(); step('entrega registrada y visible en cocina')
 
 // 13. Pedido adicional del mozo, con un producto no entregado y otro cancelado
 await mozo.getByRole('link', { name: 'Mesas' }).last().click(); await mozo.getByRole('link', { name: /Mesa 10/ }).click()
@@ -120,6 +127,14 @@ await caja.getByLabel('Nombre del cliente').fill('Jorge Díaz'); await caja.getB
 await caja.getByRole('button', { name: 'Enviar a cocina' }).click()
 await cocina.getByRole('heading', { name: /Jorge Díaz/ }).waitFor(); step('pedido para llevar en cocina')
 
+// El administrador puede activar los pedidos por QR
+await admin.goto(`${base}/admin/mesas`); await admin.getByRole('switch').click()
+await cliente.getByRole('button', { name: 'Todo' }).click()
+await cliente.getByRole('button', { name: /Ceviche/ }).click(); await cliente.getByRole('button', { name: /Ver pedido/ }).click()
+await cliente.getByRole('button', { name: 'Confirmar pedido' }).click(); await cliente.getByText('Total de la mesa').waitFor()
+await ticket.getByText('Ceviche').waitFor(); await admin.getByRole('switch').click()
+await cliente.getByText('haz tu pedido al mozo').waitFor(); step('activar y desactivar pedidos por QR cambia la carta en vivo')
+
 // Restricción de mesas
 await mozo.goto(`${base}/mozo`); await mozo.getByRole('button', { name: /Todas/ }).click()
 assert.equal(await mozo.getByRole('link', { name: /Mesa 4/ }).count(), 0)
@@ -128,7 +143,7 @@ await mozo.getByRole('link', { name: /Mesa 4/ }).waitFor(); await admin.getByRol
 await mozo.getByRole('link', { name: /Mesa 4/ }).waitFor({ state: 'detached' }); step('activar y desactivar la restricción cambia las mesas del mozo')
 
 // Cambiar el rol de alguien conectado lo saca de su pantalla
-const sofia = await open(); await enter(sofia, 'Sofía Vega')
+const sofia = await open(); await enter(sofia, 'sofia', 'clave-de-sofia')
 await admin.goto(`${base}/admin/usuarios`); await admin.getByRole('button', { name: 'Editar Sofía Vega' }).click()
 await admin.getByLabel('Rol').last().selectOption('caja'); await admin.getByRole('button', { name: 'Guardar' }).click()
 await sofia.getByText('Tu sesión se cerró').waitFor(); step('cambiar el rol cierra la sesión anterior')
@@ -137,7 +152,7 @@ await admin.goto(`${base}/admin/pedidos`)
 await admin.getByRole('row', { name: /Mesa 10/ }).first().getByRole('button').click(); await shot(admin, '18-trazabilidad')
 
 // Ninguna vista debe desbordar a lo ancho en celular
-const small = await open({ viewport: { width: 360, height: 740 } }); await enter(small, 'Rosa Medina')
+const small = await open({ viewport: { width: 360, height: 740 } }); await enter(small, 'rosa')
 for (const path of ['/admin', '/admin/carta', '/admin/mesas', '/admin/asignacion', '/admin/usuarios', '/admin/pedidos']) {
   await small.goto(base + path); await small.getByRole('heading', { level: 1 }).waitFor()
   assert.ok(await small.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} desborda`)

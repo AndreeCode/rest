@@ -38,7 +38,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const account = (
     <div className="mt-auto border-t border-white/15 pt-4">
       <p className="px-3 font-semibold">{user.name}</p><p className="px-3 text-sm text-white/70">{ROLE_NAMES[user.role]}</p>
-      <button type="button" onClick={() => logout()} className="mt-2 flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-white/85 hover:bg-white/10"><LogOut size={20} />Cambiar de usuario</button>
+      <button type="button" onClick={() => logout()} className="mt-2 flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-white/85 hover:bg-white/10"><LogOut size={20} />Cerrar sesión</button>
     </div>
   )
   const brand = <div className="min-w-0"><p className="truncate font-display text-xl font-bold">{restaurant}</p></div>

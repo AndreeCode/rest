@@ -23,8 +23,8 @@ export default function Qr() {
     <div className="min-h-dvh pb-24 lg:pb-8">
       <header className="bg-ink px-4 py-6 text-white"><div className="mx-auto flex max-w-6xl items-end justify-between gap-4"><h1 className="text-3xl leading-none font-bold">{view.restaurantName}</h1><p className="shrink-0 rounded-lg bg-aji px-3 py-1 font-bold text-ink">{view.table.name}</p></div></header>
       <main className="mx-auto max-w-6xl p-4">
-        <div className="mb-4"><Tabs label="Secciones" value={tab} onChange={setTab} options={[{ value: 'carta', label: 'Carta' }, { value: 'pedidos', label: 'Mis pedidos', count: view.orders.length }]} /></div>
-        {tab === 'carta' ? (
+        {view.canOrder ? <div className="mb-4"><Tabs label="Secciones" value={tab} onChange={setTab} options={[{ value: 'carta', label: 'Carta' }, { value: 'pedidos', label: 'Mis pedidos', count: view.orders.length }]} /></div> : <p className="mb-4 rounded-xl bg-aji-soft px-4 py-3 font-medium">Elige con calma y haz tu pedido al mozo.</p>}
+        {!view.canOrder ? <MenuGrid {...view} /> : tab === 'carta' ? (
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]"><MenuGrid {...view} cart={cart} />
             <div><CartPanel cart={cart} {...view} onConfirm={async () => {
               try {

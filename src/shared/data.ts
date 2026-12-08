@@ -9,14 +9,14 @@ export function createInitialData(now: number): State {
   const ago = (minutes: number) => now - minutes * 60_000
 
   const state: State = {
-    settings: [{ id: 'main', restaurantName: 'Sazón de Barrio', restrictTables: true, lastOrderNumber: 0 }],
+    settings: [{ id: 'main', restaurantName: 'Sazón de Barrio', restrictTables: true, qrOrders: false, lastOrderNumber: 0 }],
     users: [
-      { id: 'u-admin', name: 'Rosa Medina', role: 'admin', active: true, shiftType: null, shiftStart: null, shiftEnd: null, available: true },
-      { id: 'u-mozo1', name: 'Luis Quispe', role: 'mozo', active: true, shiftType: 'completo', shiftStart: '08:00', shiftEnd: '17:00', available: true },
-      { id: 'u-mozo2', name: 'Carla Rojas', role: 'mozo', active: true, shiftType: 'medio', shiftStart: '12:00', shiftEnd: '16:00', available: true },
-      { id: 'u-mozo3', name: 'Diego Salas', role: 'mozo', active: true, shiftType: 'medio', shiftStart: '17:00', shiftEnd: '21:00', available: true },
-      { id: 'u-caja', name: 'Elena Torres', role: 'caja', active: true, shiftType: null, shiftStart: null, shiftEnd: null, available: true },
-      { id: 'u-cocina', name: 'Marco Huamán', role: 'cocina', active: true, shiftType: null, shiftStart: null, shiftEnd: null, available: true },
+      { id: 'u-admin', username: 'rosa', name: 'Rosa Medina', role: 'admin', active: true, shiftType: null, shiftStart: null, shiftEnd: null, available: true },
+      { id: 'u-mozo1', username: 'luis', name: 'Luis Quispe', role: 'mozo', active: true, shiftType: 'completo', shiftStart: '08:00', shiftEnd: '17:00', available: true },
+      { id: 'u-mozo2', username: 'carla', name: 'Carla Rojas', role: 'mozo', active: true, shiftType: 'medio', shiftStart: '12:00', shiftEnd: '16:00', available: true },
+      { id: 'u-mozo3', username: 'diego', name: 'Diego Salas', role: 'mozo', active: true, shiftType: 'medio', shiftStart: '17:00', shiftEnd: '21:00', available: true },
+      { id: 'u-caja', username: 'elena', name: 'Elena Torres', role: 'caja', active: true, shiftType: null, shiftStart: null, shiftEnd: null, available: true },
+      { id: 'u-cocina', username: 'marco', name: 'Marco Huamán', role: 'cocina', active: true, shiftType: null, shiftStart: null, shiftEnd: null, available: true },
     ],
     tables: [
       ['1', 'Salón', 4, 'u-mozo1'], ['2', 'Salón', 4, 'u-mozo1'], ['3', 'Salón', 2, 'u-mozo1'], ['4', 'Salón', 6, 'u-mozo2'],
@@ -105,9 +105,9 @@ export function createInitialData(now: number): State {
   state.payments.push({ id: 'pay-1', attentionId: 'a-1', amountCents: 4000, method: 'billetera', registeredBy: 'u-caja', createdAt: ago(10) })
   order({ attentionId: 'a-1', status: 'pendiente', waiterId: 'u-mozo1', createdAt: ago(2) }, [['suspiro', 2, 'pendiente']])
 
-  // Mesa 2: pedido por QR, demorado en cocina.
+  // Mesa 2: demorado en cocina.
   attention('a-2', { tableId: 't-2', waiterId: 'u-mozo1', openedAt: ago(34) })
-  order({ attentionId: 'a-2', status: 'en_preparacion', origin: 'qr', createdBy: 'cliente', waiterId: 'u-mozo1', createdAt: ago(31), startedAt: ago(28) },
+  order({ attentionId: 'a-2', status: 'en_preparacion', waiterId: 'u-mozo1', createdAt: ago(31), startedAt: ago(28) },
     [['pollo-brasa', 2, 'en_preparacion', 'Papas bien crocantes'], ['limonada', 2, 'listo']])
 
   // Mesa 4: todo listo, esperando al mozo.
