@@ -75,6 +75,15 @@ describe('pedidos', () => {
     expect(items(id)[0].reason).toBe('Error al pedir')
     expect(state.history.some((h) => h.orderId === id && h.toStatus === 'cancelado' && h.reason === 'Error al pedir')).toBe(true)
   })
+  it('avanza con el resto si un producto se canceló en ese instante', () => {
+    const id = order(luis, 't-3', 'd-causa', 'd-ceviche')
+    const seenByKitchen = items(id)
+    move(luis, id, 'cancelado', [items(id)[0]], 'Cambio')
+    move(cocina, id, 'en_preparacion', seenByKitchen)
+    expect(items(id).map((i) => i.status)).toEqual(['cancelado', 'en_preparacion'])
+    expect(() => move(luis, id, 'cancelado', seenByKitchen, 'Otra vez')).toThrow('ya cambió')
+    expect(() => move(cocina, id, 'listo', [seenByKitchen[0]])).toThrow('ya cambió')
+  })
   it('no cobra lo no entregado', () => {
     const id = order(luis, 't-3', 'd-causa', 'd-ceviche')
     move(cocina, id, 'listo')

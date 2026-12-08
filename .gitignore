@@ -7,3 +7,7 @@ dist
 *.docx
 *.pptx
 !.dev.vars.example
+
+/README.md
+/docs/capturas/
+/docs/diagramas/

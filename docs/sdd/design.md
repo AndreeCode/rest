@@ -1,6 +1,5 @@
 # Diseño: Comanda
 
-![Arquitectura](../diagramas/arquitectura.png)
 
 ## Componentes
 
@@ -42,7 +41,6 @@ Desde un estado abierto se puede pasar a `cancelado`. Desde `en preparación` o 
 
 ## Modelo de datos
 
-![Modelo de datos](../diagramas/modelo-datos.png)
 
 ## API
 

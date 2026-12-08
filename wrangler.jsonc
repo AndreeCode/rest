@@ -13,7 +13,7 @@
     {
       "binding": "DB",
       "database_name": "comanda-db",
-      "database_id": "2b23362a-d434-4417-85ba-b8d6cb9ebb65",
+      "database_id": "a5fbecaf-f408-41ad-a5c4-0f580ea08f52",
       "migrations_dir": "migrations"
     }
   ],

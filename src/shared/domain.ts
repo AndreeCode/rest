@@ -358,10 +358,15 @@ function moveItems(tx: Tx, cmd: Extract<Command, { type: 'items.status' }>) {
   if (needsReason && !cmd.reason) throw new DomainError('Indica el motivo')
   const reason = needsReason ? cmd.reason : null
 
-  for (const itemId of new Set(cmd.itemIds)) {
-    const item = tx.find('orderItems', itemId, 'Producto')
-    if (item.orderId !== order.id) throw new DomainError('El producto no pertenece a este pedido')
-    if (!canMove(item.status, to)) throw new DomainError(`${item.name} ya cambió de estado. Revisa el pedido`)
+  const requested = [...new Set(cmd.itemIds)].map((id) => tx.find('orderItems', id, 'Producto'))
+  if (requested.some((i) => i.orderId !== order.id)) throw new DomainError('El producto no pertenece a este pedido')
+  const movable = requested.filter((i) => canMove(i.status, to))
+  // Si otra persona canceló un producto en ese instante, el resto avanza igual.
+  // Cancelar o marcar no entregado sí exige que nada haya cambiado.
+  const stale = requested.find((i) => !movable.includes(i))
+  if (stale && (needsReason || !movable.length)) throw new DomainError(`${stale.name} ya cambió de estado. Revisa el pedido`)
+
+  for (const item of movable) {
     tx.put('orderItems', {
       ...item, status: to, reason,
       deliveredBy: to === 'entregado' ? actor.id : null, cancelledBy: needsReason ? actor.id : null,

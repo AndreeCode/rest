@@ -14,4 +14,4 @@
 - [x] T12. Publicar la primera versión en Cloudflare
 - [x] T13. Ingreso con usuario y contraseña (RF-01)
 - [x] T14. Carta de solo consulta para el cliente (RF-03)
-- [ ] T15. Publicar T13 y T14
+- [x] T15. Publicar T13 y T14
