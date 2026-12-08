@@ -1,0 +1,51 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/bricolage-grotesque';
+
+@theme {
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Figtree Variable', sans-serif;
+  --color-ink: #16251e;
+  --color-ink-2: #22362c;
+  --color-leaf: #1c6b47;
+  --color-leaf-soft: #e0efe6;
+  --color-aji: #ffb81c;
+  --color-aji-soft: #fff1cf;
+  --color-rocoto: #b8321b;
+  --color-rocoto-soft: #fbe4df;
+  --color-canvas: #f2f5f2;
+  --color-line: #d8e0da;
+  --color-muted: #56665d;
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-canvas text-ink font-sans antialiased; }
+  h1, h2, h3 { @apply font-display; text-wrap: balance; }
+  button, [role='button'], summary { @apply cursor-pointer; touch-action: manipulation; }
+  button:disabled { @apply cursor-not-allowed; }
+  :focus-visible { outline: 3px solid var(--color-aji); outline-offset: 2px; }
+  dialog { @apply m-auto; }
+  dialog::backdrop { background: rgb(14 24 19 / 0.6); }
+}
+
+@layer components {
+  .card { @apply rounded-xl border border-line bg-white; }
+  .input { @apply block min-h-11 w-full rounded-lg border border-[#a9b7ae] bg-white px-3 py-2 text-base text-ink placeholder:text-muted/80; }
+  .th { @apply px-4 py-3 text-left text-sm font-semibold text-muted; }
+  .td { @apply px-4 py-3 align-middle; }
+  /* Borde inferior cortado, como una comanda de papel. */
+  .ticket {
+    --cut: 7px;
+    padding-bottom: calc(var(--cut) + 1rem);
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--cut) * 2) var(--cut) repeat-x,
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--cut) + 0.5px) no-repeat;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+@media print {
+  .no-print { display: none !important; }
+}

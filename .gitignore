@@ -1,0 +1,10 @@
+node_modules
+dist
+.wrangler
+.dev.vars*
+.env*
+*.log
+
+# Entregables: se quedan solo en local
+*.docx
+*.pptx

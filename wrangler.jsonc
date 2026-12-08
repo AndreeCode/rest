@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "comanda",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // Reemplazar database_id con el valor que entrega: npx wrangler d1 create comanda-db
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "comanda-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "ROOM", "class_name": "RestaurantRoom" }]
+  },
+  // Las clases SQLite son las que admite el plan gratuito
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RestaurantRoom"] }]
+}
