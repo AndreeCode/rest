@@ -47,14 +47,28 @@ function fail(error: unknown) {
   toast(error instanceof Error ? error.message : 'Ocurrió un error', 'error')
 }
 
-async function refresh() {
+/** Última versión anunciada por el servidor, aunque la pantalla aún no la tenga. */
+let announced = 0
+
+async function refresh(attempt = 0): Promise<void> {
   const token = get().session?.token
   if (!token) return
-  const data = await api<{ state: State; version: number }>('/state', { token })
-  if (get().session?.token === token) set(data)
+  try {
+    const data = await api<{ state: State; version: number }>('/state', { token })
+    if (get().session?.token !== token) return
+    // Una respuesta lenta no debe pisar cambios más nuevos que ya llegaron en vivo.
+    if (data.version >= get().version) set(data)
+    // Si hubo un cambio mientras cargaba, esta copia ya nació vieja.
+    if (get().version < announced && attempt < 4) return refresh(attempt + 1)
+  } catch (error) {
+    if (attempt >= 4 || (error instanceof ApiError && error.status === 401)) throw error
+    await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** attempt))
+    return refresh(attempt + 1)
+  }
 }
 
 function receive(version: number, patch: Patch) {
+  announced = Math.max(announced, version)
   const { state, version: current } = get()
   if (!state || version <= current) return
   if (version !== current + 1) return void refresh().catch(fail)
@@ -80,8 +94,18 @@ function notify(state: State, patch: Patch) {
   }
 }
 
-/** Ejecuta una operación en el servidor. Devuelve false si fue rechazada. */
-export async function dispatch(cmd: CommandInput, done?: string): Promise<boolean> {
+/**
+ * Ejecuta una operación en el servidor. Devuelve false si fue rechazada.
+ * Van de una en una: dos toques rápidos no pueden llegar en orden invertido.
+ */
+let queue: Promise<unknown> = Promise.resolve()
+export function dispatch(cmd: CommandInput, done?: string): Promise<boolean> {
+  const result = queue.then(() => send(cmd, done))
+  queue = result
+  return result
+}
+
+async function send(cmd: CommandInput, done?: string): Promise<boolean> {
   try {
     const { version, patch } = await api<{ version: number; patch: Patch }>('/commands', { body: cmd, token: get().session?.token })
     receive(version, patch)
